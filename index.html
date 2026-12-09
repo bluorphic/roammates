@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RoamMates — Futuristic Traveler & Local Network</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <!-- Bluorphic Loading Screen -->
+  <div id="bluorphicLoader" class="bluorphic-loader" role="status" aria-live="polite" aria-label="Loading Bluorphic">
+    <div class="bluorphic-orb bluorphic-orb-a"></div>
+    <div class="bluorphic-orb bluorphic-orb-b"></div>
+
+    <div class="bluorphic-glass-card">
+      <div class="bluorphic-ring-wrap">
+        <div class="bluorphic-ring-outer"></div>
+        <div class="bluorphic-ring-inner"></div>
+        <div class="bluorphic-core">✦</div>
+      </div>
+
+      <div class="bluorphic-title">BLUORPHIC</div>
+      <p id="bluorphicStatus" class="bluorphic-status">Syncing RoamMates grid...</p>
+
+      <div class="bluorphic-track">
+        <div id="bluorphicBar" class="bluorphic-fill"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="aurora-bg" aria-hidden="true">
+    <span class="orb orb-cyan"></span>
+    <span class="orb orb-violet"></span>
+    <span class="orb orb-magenta"></span>
+    <span class="orb orb-amber"></span>
+  </div>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-emblem">✦</div>
+        <div>
+          <span class="brand-name">RoamMates</span>
+          <span class="brand-tag">GLOBAL GRID</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <span id="accessBadge" class="badge badge-locked">🔒 Contacts Locked</span>
+        <button type="button" id="editMyProfileBtn" class="btn btn-ghost">
+          ✎ Edit Profile
+        </button>
+        <button type="button" id="openModalBtn" class="btn btn-glow">
+          + Share Profile to Unlock
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <section class="hero-panel">
+      <div class="hero-copy">
+        <div class="eyebrow">
+          <span class="pulse-dot"></span>
+          GIVE-TO-GET REAL-TIME DIRECTORY
+        </div>
+        <h1>
+          Connect With <span class="gradient-text">Travelers & Locals</span> Across Any Horizon
+        </h1>
+        <p>
+          Search destinations worldwide, filter by spoken languages, share your profile once to unlock
+          direct contacts, and update your details anytime.
+        </p>
+      </div>
+
+      <div class="hero-metrics">
+        <div class="metric-tile tile-cyan">
+          <span class="metric-label">ACTIVE PROFILES</span>
+          <strong id="totalProfilesMetric" class="metric-value">0</strong>
+        </div>
+        <div class="metric-tile tile-violet">
+          <span class="metric-label">LOCALS</span>
+          <strong id="localsMetric" class="metric-value">0</strong>
+        </div>
+        <div class="metric-tile tile-magenta">
+          <span class="metric-label">TRAVELERS</span>
+          <strong id="travelersMetric" class="metric-value">0</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="filter-bar" aria-label="Search and filter profiles">
+      <div class="filter-group filter-grow autocomplete-wrapper">
+        <label for="citySearch">Destination or Origin</label>
+        <div class="input-wrap">
+          <input
+            type="text"
+            id="citySearch"
+            placeholder="Search city or country (e.g., Tokyo, Hyderabad, Lisbon)..."
+            autocomplete="off"
+          />
+          <button type="button" id="clearCityBtn" class="clear-btn hidden" title="Clear destination">
+            ✕
+          </button>
+        </div>
+        <div id="cityFilterSuggestions" class="suggestions-box hidden"></div>
+      </div>
+
+      <div class="filter-group">
+        <label for="roleFilter">Role</label>
+        <select id="roleFilter">
+          <option value="ALL">All Roles</option>
+          <option value="Traveler">Traveler</option>
+          <option value="Local">Local</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="langSearch">Language</label>
+        <input
+          type="text"
+          id="langSearch"
+          placeholder="e.g., English, Hindi, Spanish"
+          autocomplete="off"
+        />
+      </div>
+
+      <div class="filter-actions">
+        <button type="button" id="resetFiltersBtn" class="btn btn-reset">Show All</button>
+      </div>
+    </section>
+
+    <section class="directory-section">
+      <div class="directory-header">
+        <h2 id="resultsTitle">All Registered People</h2>
+        <span id="resultsCount" class="count-pill">0 people</span>
+      </div>
+
+      <div id="peopleGrid" class="people-grid"></div>
+    </section>
+  </main>
+
+  <!-- Register / Edit Profile Modal -->
+  <div id="profileModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <span class="modal-kicker">ROAMMATES PASS</span>
+          <h2 id="modalTitle">Share Your Profile to Unlock Contacts</h2>
+        </div>
+        <button type="button" id="closeModalBtn" class="close-btn" aria-label="Close modal">✕</button>
+      </div>
+
+      <form id="profileForm" class="profile-form">
+        <input type="hidden" id="editingProfileId" value="" />
+
+        <div class="form-row">
+          <div class="form-field">
+            <label for="userName">Full Name *</label>
+            <input type="text" id="userName" required placeholder="Your name" />
+          </div>
+
+          <div class="form-field">
+            <label for="userRole">Role *</label>
+            <select id="userRole" required>
+              <option value="Traveler">Traveler</option>
+              <option value="Local">Local</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-field autocomplete-wrapper">
+            <label for="userOrigin">From (Hometown / Origin) *</label>
+            <input
+              type="text"
+              id="userOrigin"
+              required
+              placeholder="e.g., Hyderabad, India"
+              autocomplete="off"
+            />
+            <div id="originSuggestions" class="suggestions-box hidden"></div>
+          </div>
+
+          <div class="form-field autocomplete-wrapper">
+            <label for="userCurrentCity">Currently In / Visiting *</label>
+            <input
+              type="text"
+              id="userCurrentCity"
+              required
+              placeholder="e.g., Bengaluru, India"
+              autocomplete="off"
+            />
+            <div id="destSuggestions" class="suggestions-box hidden"></div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label for="userLanguages">Languages Spoken (comma-separated) *</label>
+            <input
+              type="text"
+              id="userLanguages"
+              required
+              placeholder="e.g., English, Telugu, Hindi"
+            />
+          </div>
+
+          <div class="form-field">
+            <label for="userContact">Phone / WhatsApp Number *</label>
+            <input
+              type="tel"
+              id="userContact"
+              required
+              placeholder="e.g., +91 98765 43210"
+            />
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="userBio">Short Bio & Vibe *</label>
+          <textarea
+            id="userBio"
+            rows="3"
+            required
+            placeholder="Share what you're exploring, local tips you offer, or places you want to visit..."
+          ></textarea>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="cancelModalBtn" class="btn btn-ghost">Cancel</button>
+          <button type="submit" id="submitProfileBtn" class="btn btn-glow">
+            Save & Unlock Contacts
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Lookup Profile to Edit Modal -->
+  <div id="lookupModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="lookupTitle">
+    <div class="modal-card modal-compact">
+      <div class="modal-header">
+        <div>
+          <span class="modal-kicker">PROFILE EDITOR</span>
+          <h2 id="lookupTitle">Find Your Profile to Edit</h2>
+        </div>
+        <button type="button" id="closeLookupBtn" class="close-btn" aria-label="Close lookup modal">✕</button>
+      </div>
+
+      <p class="lookup-hint">
+        Enter the phone/WhatsApp number or name you used when registering to load your profile and update it.
+      </p>
+
+      <form id="lookupForm" class="profile-form">
+        <div class="form-field">
+          <label for="lookupQuery">Registered Phone Number or Name *</label>
+          <input
+            type="text"
+            id="lookupQuery"
+            required
+            placeholder="e.g., +91 98765 43210 or Aarav"
+          />
+        </div>
+
+        <div id="lookupMatches" class="lookup-matches hidden"></div>
+
+        <div class="modal-footer">
+          <button type="button" id="cancelLookupBtn" class="btn btn-ghost">Close</button>
+          <button type="submit" class="btn btn-glow">Find My Profile</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
